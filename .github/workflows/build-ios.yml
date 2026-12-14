@@ -1,1 +1,100 @@
+name: Build OpenCodeMinis iOS
 
+on:
+  workflow_dispatch:
+    inputs:
+      mode:
+        description: 'Mode'
+        required: true
+        default: 'full-ipa'
+        type: choice
+        options:
+          - full-ipa
+          - test-core-only
+
+jobs:
+  test-core:
+    if: ${{ github.event.inputs.mode == 'test-core-only' }}
+    runs-on: macos-15
+    steps:
+      - uses: actions/checkout@v4
+      - name: Bien dich va chay unit test OpenCodeCore
+        working-directory: Packages/OpenCodeCore
+        run: swift test --verbose
+
+  build-ipa:
+    if: ${{ github.event.inputs.mode == 'full-ipa' }}
+    runs-on: macos-15
+    steps:
+      - name: Tai source code va submodules (ish-arm64)
+        uses: actions/checkout@v4
+        with:
+          submodules: recursive
+
+      - name: Cai dat Go 1.25+
+        uses: actions/setup-go@v5
+        with:
+          go-version: '1.25'
+
+      - name: Cai dat Meson, Ninja va Metal Toolchain
+        run: |
+          brew install meson ninja pkg-config cmake nasm || true
+          xcodebuild -downloadComponent MetalToolchain || true
+
+      - name: Khoi phuc cache thu vien loi (neu da build truoc do)
+        id: cache-deps
+        uses: actions/cache@v4
+        with:
+          path: |
+            deps/libs
+            deps/build
+            deps/rootfs
+            src/ios/Resources/alpine-rootfs*
+          key: openminis-deps-ios-${{ hashFiles('deps/**') }}
+
+      - name: Build cac thu vien loi (LAME, FFmpeg, iSH, Alpine, rclone)
+        if: steps.cache-deps.outputs.cache-hit != 'true'
+        run: |
+          chmod +x deps/*.sh
+          ./deps/build_lame.sh && ./deps/build_ffmpeg.sh
+          ./deps/build_ish.sh && ./deps/prepare_alpine_rootfs.sh
+          ./deps/build_rclone_ios.sh
+
+      - name: Tu dong gan OpenCodeCore va cac file Swift vao Minis.xcodeproj
+        run: |
+          gem install xcodeproj --no-document
+          ruby scripts/wire_opencode.rb
+
+      - name: Bien dich ung dung iOS (Unsigned)
+        run: |
+          SCHEME=$(xcodebuild -list -json -project src/ios/Minis.xcodeproj | python3 -c "import sys, json; schemes = json.load(sys.stdin)['project']['schemes']; print(next((s for s in schemes if 'Minis' in s and 'Test' not in s), schemes[0]))")
+          echo "Dang build scheme: $SCHEME"
+          xcodebuild -project src/ios/Minis.xcodeproj \
+            -scheme "$SCHEME" \
+            -configuration Release \
+            -sdk iphoneos \
+            -derivedDataPath build \
+            CODE_SIGNING_ALLOWED=NO \
+            CODE_SIGNING_REQUIRED=NO \
+            CODE_SIGN_IDENTITY="" \
+            build
+
+      - name: Dong goi file .app thanh OpenCodeMinis-unsigned.ipa
+        run: |
+          rm -rf Payload OpenCodeMinis-unsigned.ipa
+          mkdir -p Payload
+          APP_PATH=$(find build/Build/Products/Release-iphoneos -maxdepth 1 -name "*.app" | head -n 1)
+          if [ -z "$APP_PATH" ]; then
+            echo "Khong tim thay file .app sau khi build!"
+            exit 1
+          fi
+          cp -R "$APP_PATH" Payload/
+          zip -r OpenCodeMinis-unsigned.ipa Payload
+          ls -lh OpenCodeMinis-unsigned.ipa
+
+      - name: Xuat file .ipa len Artifacts
+        uses: actions/upload-artifact@v4
+        with:
+          name: OpenCodeMinis-unsigned-ipa
+          path: OpenCodeMinis-unsigned.ipa
+          retention-days: 30
