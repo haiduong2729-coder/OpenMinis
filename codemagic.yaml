@@ -1,34 +1,51 @@
 workflows:
-  opencode-minis-ios:
-    name: Build OpenCodeMinis iOS (Unsigned IPA)
-    max_build_duration: 60
+  build-ipa:
+    name: Build OpenCodeMinis iOS (Full IPA)
     instance_type: mac_mini_m2
+    max_build_duration: 120
     environment:
       xcode: latest
+    cache:
+      cache_paths:
+        - $CM_BUILD_DIR/deps/libs
+        - $CM_BUILD_DIR/deps/build
+        - $CM_BUILD_DIR/deps/rootfs
+        - $CM_BUILD_DIR/src/ios/Resources
     scripts:
-      - name: Cap nhat submodules
-        script: git submodule update --init --recursive
-
-      - name: Cai Go va Metal Toolchain
+      - name: Tai submodules (ish-arm64)
         script: |
-          brew install go || true
+          git submodule sync --recursive
+          git submodule update --init --recursive
+
+      - name: Cai dat Go 1.25+, Meson, Ninja va Metal Toolchain
+        script: |
+          brew update
+          brew install go meson ninja pkg-config cmake nasm || true
+          go version
           xcodebuild -downloadComponent MetalToolchain || true
 
-      - name: Build thu vien loi OpenMinis
+      - name: Build cac thu vien loi (neu chua co cache)
         script: |
-          ./deps/build_lame.sh && ./deps/build_ffmpeg.sh
-          ./deps/build_ish.sh && ./deps/prepare_alpine_rootfs.sh
-          ./deps/build_rclone_ios.sh
+          if [ -d "deps/libs" ] && [ -n "$(ls -A deps/libs 2>/dev/null)" ] && ls src/ios/Resources/alpine-rootfs* >/dev/null 2>&1; then
+            echo "Da tim thay cache deps, bo qua buoc build thu vien loi."
+          else
+            chmod +x deps/*.sh
+            ./deps/build_lame.sh && ./deps/build_ffmpeg.sh
+            ./deps/build_ish.sh && ./deps/prepare_alpine_rootfs.sh
+            ./deps/build_rclone_ios.sh
+          fi
 
-      - name: Gan OpenCodeCore va file Swift vao Minis.xcodeproj
+      - name: Tu dong gan OpenCodeCore va cac file Swift vao Minis.xcodeproj
         script: |
           gem install xcodeproj --no-document
           ruby scripts/wire_opencode.rb
 
-      - name: Build ung dung iOS khong can ky
+      - name: Bien dich ung dung iOS (Unsigned)
         script: |
+          SCHEME=$(xcodebuild -list -json -project src/ios/Minis.xcodeproj | python3 -c "import sys, json; schemes = json.load(sys.stdin)['project']['schemes']; print(next((s for s in schemes if 'Minis' in s and 'Test' not in s), schemes[0]))")
+          echo "Dang build scheme: $SCHEME"
           xcodebuild -project src/ios/Minis.xcodeproj \
-            -scheme Minis \
+            -scheme "$SCHEME" \
             -configuration Release \
             -sdk iphoneos \
             -derivedDataPath build \
@@ -37,11 +54,30 @@ workflows:
             CODE_SIGN_IDENTITY="" \
             build
 
-      - name: Dong goi thanh file .ipa
+      - name: Dong goi file .app thanh OpenCodeMinis-unsigned.ipa
         script: |
+          rm -rf Payload OpenCodeMinis-unsigned.ipa
           mkdir -p Payload
           APP_PATH=$(find build/Build/Products/Release-iphoneos -maxdepth 1 -name "*.app" | head -n 1)
+          if [ -z "$APP_PATH" ]; then
+            echo "Khong tim thay file .app sau khi build!"
+            exit 1
+          fi
           cp -R "$APP_PATH" Payload/
           zip -r OpenCodeMinis-unsigned.ipa Payload
+          ls -lh OpenCodeMinis-unsigned.ipa
+
     artifacts:
       - OpenCodeMinis-unsigned.ipa
+
+  test-core:
+    name: Test OpenCodeCore
+    instance_type: mac_mini_m2
+    max_build_duration: 60
+    environment:
+      xcode: latest
+    scripts:
+      - name: Bien dich va chay unit test OpenCodeCore
+        script: |
+          cd Packages/OpenCodeCore
+          swift test --verbose
