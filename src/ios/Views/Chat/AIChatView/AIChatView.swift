@@ -82,6 +82,7 @@ import SwiftUI
 import UIKit
 import UniformTypeIdentifiers
 import WebKit
+import OpenCodeCore
 
 private let minisLogger = AppLogger(category: "MinisURL")
 
@@ -244,6 +245,7 @@ struct AIChatView: View {
     // and triggered an EXC_BAD_ACCESS stack-overflow during
     // `__swift_instantiateConcreteTypeFromMangledNameV2`.
     @StateObject var speechManager = SpeechRecognitionManager.shared
+    @StateObject var openCodeApproval = ApprovalCoordinator()
     @ObservedObject private var mentionIndex = FileMentionIndex.shared
     @ObservedObject var configStore = ProviderConfigStore.shared
     @ObservedObject private var fontSettings = FontSettings.shared
@@ -773,6 +775,7 @@ struct AIChatView: View {
                                 }
                         }
                         VStack(spacing: 0) {
+                            openCodeApprovalOverlay
                             floatingToolPreview
                                 // [T-in-chat-search] Leaves with the composer while searching.
                                 .modifier(ChatSearchComposerHider(hidden: isChatSearchActive))
@@ -2195,5 +2198,6 @@ struct AIChatView: View {
         // descendants (e.g. ToolCapsuleView's long-press menu) can react to
         // `vm.isProcessing` without threading the vm through every level.
         .environmentObject(vm)
+        .environmentObject(openCodeApproval)
     }
 }

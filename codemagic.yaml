@@ -1,0 +1,47 @@
+workflows:
+  opencode-minis-ios:
+    name: Build OpenCodeMinis iOS (Unsigned IPA)
+    max_build_duration: 60
+    instance_type: mac_mini_m2
+    environment:
+      xcode: latest
+    scripts:
+      - name: Cap nhat submodules
+        script: git submodule update --init --recursive
+
+      - name: Cai Go va Metal Toolchain
+        script: |
+          brew install go || true
+          xcodebuild -downloadComponent MetalToolchain || true
+
+      - name: Build thu vien loi OpenMinis
+        script: |
+          ./deps/build_lame.sh && ./deps/build_ffmpeg.sh
+          ./deps/build_ish.sh && ./deps/prepare_alpine_rootfs.sh
+          ./deps/build_rclone_ios.sh
+
+      - name: Gan OpenCodeCore va file Swift vao Minis.xcodeproj
+        script: |
+          gem install xcodeproj --no-document
+          ruby scripts/wire_opencode.rb
+
+      - name: Build ung dung iOS khong can ky
+        script: |
+          xcodebuild -project src/ios/Minis.xcodeproj \
+            -scheme Minis \
+            -configuration Release \
+            -sdk iphoneos \
+            -derivedDataPath build \
+            CODE_SIGNING_ALLOWED=NO \
+            CODE_SIGNING_REQUIRED=NO \
+            CODE_SIGN_IDENTITY="" \
+            build
+
+      - name: Dong goi thanh file .ipa
+        script: |
+          mkdir -p Payload
+          APP_PATH=$(find build/Build/Products/Release-iphoneos -maxdepth 1 -name "*.app" | head -n 1)
+          cp -R "$APP_PATH" Payload/
+          zip -r OpenCodeMinis-unsigned.ipa Payload
+    artifacts:
+      - OpenCodeMinis-unsigned.ipa

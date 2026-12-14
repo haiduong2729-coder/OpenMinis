@@ -6,6 +6,7 @@
 //
 
 import SwiftUI
+import OpenCodeCore
 #if os(macOS)
 import AppKit
 #endif
@@ -97,6 +98,22 @@ struct RootfsManagementView: View {
 
             // [T-container-network-dns GH#396]
             ContainerNetworkSection()
+
+            Section("Devices") {
+                NavigationLink {
+                    ICTRLDevicesView()
+                } label: {
+                    Label {
+                        Text("iCTRL")
+                    } icon: {
+                        Image(systemName: "iphone.gen3")
+                            .font(.system(size: 9))
+                            .foregroundStyle(.white)
+                            .frame(width: 21, height: 21)
+                            .background(.blue, in: Circle())
+                    }
+                }
+            }
 
             Section("Actions") {
                 if !viewModel.isInstalled {

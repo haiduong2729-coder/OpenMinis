@@ -6,7 +6,6 @@ project = Xcodeproj::Project.open(project_path)
 target = project.targets.find { |t| t.product_type == 'com.apple.product-type.application' }
 raise 'Không tìm thấy target ứng dụng iOS chính!' unless target
 
-# 1. Gắn Local Swift Package: ../../Packages/OpenCodeCore (tính từ src/ios/)
 pkg_rel_path = '../../Packages/OpenCodeCore'
 pkg_ref = project.root_object.package_references.find do |ref|
   ref.isa == 'XCLocalSwiftPackageReference' && ref.relative_path == pkg_rel_path
@@ -32,7 +31,6 @@ unless prod_dep
   puts "Đã link OpenCodeCore vào target #{target.name}"
 end
 
-# 2. Thêm 5 file Swift mới (chỉ thêm nếu project chưa dùng synchronized folder)
 uses_sync = File.read("#{project_path}/project.pbxproj").include?('PBXFileSystemSynchronizedRootGroup')
 unless uses_sync
   swift_files = [
@@ -40,6 +38,7 @@ unless uses_sync
     'Views/Providers/OpenCodeProviderProfileView.swift',
     'Views/Chat/OpenCodeChatIntegration.swift',
     'Views/Chat/DiffViewerView.swift',
+    'Views/Chat/AIChatView/AIChatView+OpenCode.swift',
     'Views/Devices/ICTRLDevicesView.swift'
   ]
 

@@ -1,4 +1,5 @@
 import SwiftUI
+import OpenCodeCore
 import UniformTypeIdentifiers
 
 /// Lists all configured provider instances grouped by provider type.
@@ -22,6 +23,13 @@ struct ProviderInstancesView: View {
 
     var body: some View {
         List {
+            Section("OpenCode Engine") {
+                NavigationLink {
+                    OpenCodeProviderProfileView(profile: ProviderPresets.openCodeZen)
+                } label: {
+                    Label("OpenCode Provider…", systemImage: "terminal.fill")
+                }
+            }
             // [T-mimo-shadow-voice] EVERY instance appears under its providerType
             // section now (no voice-only exclusion) — a mixed vendor like MiMo
             // shows its text models here AND a shadow voice row below ("dual

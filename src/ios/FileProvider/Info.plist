@@ -15,5 +15,7 @@
 		<key>NSExtensionPrincipalClass</key>
 		<string>$(PRODUCT_MODULE_NAME).FileProviderExtension</string>
 	</dict>
+	<key>NSLocalNetworkUsageDescription</key>
+	<string>Kết nối tới iCTRL runner trên thiết bị của bạn.</string>
 </dict>
 </plist>

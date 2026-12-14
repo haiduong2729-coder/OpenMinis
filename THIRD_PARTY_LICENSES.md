@@ -64,3 +64,6 @@ Test-only dependencies: JUnit 4.13.2 (**EPL-1.0**), MockWebServer 4.12.0 (**Apac
 ## Removed / historical
 
 - **swift-markdown-ui** (MIT) — formerly vendored under `deps/swift-markdown-ui`; no longer referenced by the Xcode project or imported by any source file, and is not part of the open-source tree.
+
+## OpenCodeCore
+Local Swift package integration for OpenCode protocol, MinisSkills loader, and iCTRL encrypted client.

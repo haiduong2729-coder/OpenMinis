@@ -9,6 +9,7 @@
 //
 
 import SwiftUI
+import OpenCodeCore
 
 // MARK: - Settings Sheet
 
@@ -77,6 +78,12 @@ struct SettingsSheet: View {
                         UsageStatsView()
                     } label: {
                         Label("Token Usage", systemImage: "chart.line.uptrend.xyaxis.circle.fill")
+                    }
+
+                    NavigationLink {
+                        OpenCodeProviderProfileView(profile: ProviderPresets.openCodeZen)
+                    } label: {
+                        Label("OpenCode Provider…", systemImage: "terminal.fill")
                     }
                 } header: {
                     Text("LLM Providers")
@@ -201,6 +208,11 @@ struct SettingsSheet: View {
                                 .frame(width: 21, height: 21)
                                 .background(.green, in: Circle())
                         }
+                    }
+                    NavigationLink {
+                        ICTRLDevicesView()
+                    } label: {
+                        settingsRow("iCTRL", symbol: "iphone.gen3", color: .blue)
                     }
                 }
 
