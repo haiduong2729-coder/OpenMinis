@@ -4,7 +4,7 @@ on:
   workflow_dispatch:
     inputs:
       mode:
-        description: 'Chon che do chay'
+        description: 'Mode'
         required: true
         default: 'full-ipa'
         type: choice
