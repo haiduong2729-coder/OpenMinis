@@ -20,7 +20,7 @@ jobs:
       - uses: actions/checkout@v4
       - name: Bien dich va chay unit test OpenCodeCore
         working-directory: Packages/OpenCodeCore
-        run: swift test
+        run: swift test --verbose
 
   build-ipa:
     if: ${{ github.event.inputs.mode == 'full-ipa' }}
